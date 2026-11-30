@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Emoji Pack Studio — Tách nền & Tải ZIP</title>
+  <title>Emoji Pack Studio — Firebase Auth, Realtime & ZIP</title>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --bg: #0f1117;
@@ -15,6 +18,7 @@
       --primary: #5865f2;
       --primary-hover: #4752c4;
       --success: #22c55e;
+      --warning: #f59e0b;
       --danger: #ef4444;
       --danger-bg: rgba(239, 68, 68, 0.14);
       --danger-border: rgba(239, 68, 68, 0.4);
@@ -32,11 +36,11 @@
     }
 
     .app {
-      max-width: 900px;
+      max-width: 940px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     /* Header & ZIP Bar */
@@ -74,16 +78,8 @@
       flex-shrink: 0;
     }
 
-    .brand-title {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
 
     .zip-controls {
       display: flex;
@@ -133,15 +129,9 @@
       white-space: nowrap;
     }
 
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
+    .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-secondary {
       background: var(--surface-2);
@@ -190,10 +180,7 @@
       font-size: 12px;
       font-weight: 600;
     }
-    .bg-btn.active {
-      background: var(--surface-2);
-      color: var(--text);
-    }
+    .bg-btn.active { background: var(--surface-2); color: var(--text); }
 
     .toolbar-right {
       display: flex;
@@ -201,6 +188,58 @@
       align-items: center;
       gap: 8px;
     }
+
+    .fb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .fb-pill:hover { background: var(--surface-2); }
+
+    .fb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      flex-shrink: 0;
+    }
+    .fb-pill.connected .fb-dot {
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+    }
+    .fb-pill.error .fb-dot { background: var(--danger); }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px 10px 4px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
     /* Emoji Grid */
     .grid {
@@ -217,7 +256,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: border-color 0.15s ease;
     }
 
     .card.in-zip {
@@ -255,6 +294,19 @@
       user-select: none;
     }
 
+    .cloud-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 17, 23, 0.78);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.3);
+    }
+
     .status-tag {
       position: absolute;
       top: 8px;
@@ -284,24 +336,16 @@
       white-space: nowrap;
     }
 
-    .card-dim {
-      font-size: 11px;
-      color: var(--muted);
-      flex-shrink: 0;
-    }
+    .card-dim { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .card-author { font-size: 11px; color: var(--muted); margin-top: -6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .card-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 7px;
     }
+    .card-actions .btn { padding: 7px 8px; font-size: 12px; }
 
-    .card-actions .btn {
-      padding: 7px 8px;
-      font-size: 12px;
-    }
-
-    /* Dropzone for future emojis */
     .upload-card {
       background: rgba(24, 27, 36, 0.55);
       border: 1.5px dashed var(--border);
@@ -333,15 +377,137 @@
       color: var(--primary);
       font-weight: 700;
     }
+    .upload-title { font-size: 13px; font-weight: 600; }
+    .upload-hint { font-size: 11.5px; color: var(--muted); }
 
-    .upload-title {
-      font-size: 13px;
-      font-weight: 600;
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
-    .upload-hint {
-      font-size: 11.5px;
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal-title { font-size: 15.5px; font-weight: 700; }
+    .modal-desc { font-size: 12.5px; color: var(--muted); }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    textarea, input[type="text"], input[type="email"], input[type="password"], input[type="tel"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    textarea:focus, input:focus { border-color: var(--primary); }
+
+    .rules-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      user-select: all;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Auth UI */
+    .oauth-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .btn-oauth {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 8px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .btn-oauth:hover { background: #2b3042; border-color: #475569; }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .auth-tab {
+      background: transparent;
       color: var(--muted);
+      padding: 7px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .auth-tab.active { background: var(--surface-2); color: var(--text); }
+
+    .auth-panel { display: none; flex-direction: column; gap: 10px; }
+    .auth-panel.active { display: flex; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
     }
 
     .toast {
@@ -362,15 +528,13 @@
       transition: all 0.2s ease;
       z-index: 50;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
     @media (max-width: 520px) {
       body { padding: 10px; }
       .topbar { padding: 12px; }
       .grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+      .oauth-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -381,7 +545,7 @@
         <div class="brand-badge">E</div>
         <div>
           <div class="brand-title">Emoji Pack Studio</div>
-          <div class="brand-sub">Nền trong suốt • Tải lẻ PNG hoặc gom ZIP</div>
+          <div class="brand-sub">Nền trong suốt • Firebase Auth & Realtime • Tải ZIP</div>
         </div>
       </div>
 
@@ -403,6 +567,15 @@
       </div>
 
       <div class="toolbar-right">
+        <button class="fb-pill" id="fbStatusBtn" type="button" title="Cấu hình Firebase">
+          <span class="fb-dot"></span>
+          <span id="fbStatusText">Chưa nối Firebase</span>
+        </button>
+
+        <div id="authArea">
+          <button class="btn btn-secondary" id="openAuthBtn" type="button">Đăng nhập / Đăng ký</button>
+        </div>
+
         <input type="file" id="fileInput" accept="image/png,image/webp,image/gif,image/jpeg" multiple hidden />
         <button class="btn btn-secondary" id="uploadBtn" type="button">+ Tải lên thêm emoji</button>
       </div>
@@ -411,23 +584,141 @@
     <main class="grid" id="emojiGrid"></main>
   </div>
 
+  <!-- Firebase Config Modal -->
+  <div class="modal-backdrop" id="fbModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="fbModalTitle">Kết nối Firebase (Firestore + Auth)</div>
+        <button type="button" class="btn btn-secondary" id="closeFbModalBtn">Đóng</button>
+      </div>
+      <p class="modal-desc">
+        Dán đoạn <strong>firebaseConfig</strong> từ Firebase Console (Project Settings → Web App) để bật đồng bộ realtime và đăng nhập Google / Email / SĐT.
+      </p>
+      <div>
+        <label class="field-label" for="fbConfigInput">Cấu hình Firebase (JSON hoặc object JS):</label>
+        <textarea id="fbConfigInput" rows="6" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "appId": "1:123456:web:abcdef"
+}'></textarea>
+      </div>
+      <div>
+        <label class="field-label">Firestore Rules gợi ý (cho phép mọi người xem, chỉ user đã đăng nhập mới upload):</label>
+        <div class="rules-box" id="rulesBox">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /emojis/{docId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.name is string
+                    && request.resource.data.dataUrl is string
+                    && request.resource.data.dataUrl.size() < 900000;
+    }
+  }
+}</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="copyRulesBtn">Copy Rules</button>
+        <button type="button" class="btn btn-danger" id="disconnectFbBtn">Ngắt kết nối</button>
+        <button type="button" class="btn btn-primary" id="saveFbBtn">Lưu & Kết nối</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop" id="authModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="authModalTitle">Đăng nhập / Đăng ký</div>
+        <button type="button" class="btn btn-secondary" id="closeAuthModalBtn">Đóng</button>
+      </div>
+
+      <button type="button" class="btn-oauth" id="loginGoogleBtn" style="width:100%;padding:10px;">Tiếp tục với Google</button>
+
+      <div class="divider">hoặc dùng Email / SĐT</div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-tab="email">Email & Mật khẩu</button>
+        <button type="button" class="auth-tab" data-tab="phone">Số điện thoại (OTP)</button>
+      </div>
+
+      <!-- Email Panel -->
+      <div class="auth-panel active" id="emailPanel">
+        <div>
+          <label class="field-label" for="authEmail">Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="field-label" for="authPass">Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input type="password" id="authPass" placeholder="••••••••" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="emailRegisterBtn">Đăng ký</button>
+          <button type="button" class="btn btn-primary" id="emailLoginBtn">Đăng nhập</button>
+        </div>
+      </div>
+
+      <!-- Phone Panel -->
+      <div class="auth-panel" id="phonePanel">
+        <div>
+          <label class="field-label" for="authPhone">Số điện thoại (kèm mã quốc gia, VD: +84901234567)</label>
+          <input type="tel" id="authPhone" placeholder="+84901234567" />
+        </div>
+        <div id="recaptcha-container"></div>
+        <div id="otpStep" style="display:none;">
+          <label class="field-label" for="authOtp">Nhập mã OTP 6 số</label>
+          <input type="text" id="authOtp" placeholder="123456" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="sendOtpBtn">Gửi mã OTP</button>
+          <button type="button" class="btn btn-primary" id="verifyOtpBtn" style="display:none;">Xác nhận OTP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
+    // Khi deploy lên host (Vercel/Cloudflare), dán firebaseConfig vào đây để tự kết nối cho mọi người:
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCHaGLUq2fTFwhWqSurgtStPW5YsIp2h_Q",
+      authDomain: "emoji-sticker-8c078.firebaseapp.com",
+      projectId: "emoji-sticker-8c078",
+      storageBucket: "emoji-sticker-8c078.firebasestorage.app",
+      messagingSenderId: "157865129361",
+      appId: "1:157865129361:web:a2edf4e8d775b9828e1630",
+      measurementId: "G-GH5MZQY3XH"
+    };
+
     const INITIAL_EMOJIS = [
       {
         id: 'thonk_1',
         name: 'thonk.png',
         width: 128,
         height: 128,
-        dataUrl: 'data:image/png;base64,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'
+        dataUrl: 'data:image/png;base64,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',
+        source: 'local',
+        author: 'Mặc định'
       }
     ];
 
+    const STORAGE_KEY = 'emoji_pack_firebase_config_v1';
+
     const state = {
-      emojis: [...INITIAL_EMOJIS],
+      localEmojis: [...INITIAL_EMOJIS],
+      cloudEmojis: [],
       zipIds: new Set(),
-      previewBg: 'bg-checker'
+      previewBg: 'bg-checker',
+      fbConnected: false,
+      fbError: false,
+      db: null,
+      auth: null,
+      user: null,
+      unsubscribe: null,
+      phoneConfirmation: null,
+      recaptchaVerifier: null
     };
 
     const gridEl = document.getElementById('emojiGrid');
@@ -436,14 +727,164 @@
     const toggleAllBtn = document.getElementById('toggleAllBtn');
     const fileInput = document.getElementById('fileInput');
     const uploadBtn = document.getElementById('uploadBtn');
+    const fbStatusBtn = document.getElementById('fbStatusBtn');
+    const fbStatusText = document.getElementById('fbStatusText');
+    const authArea = document.getElementById('authArea');
+    const fbModal = document.getElementById('fbModal');
+    const authModal = document.getElementById('authModal');
+    const fbConfigInput = document.getElementById('fbConfigInput');
     const toastEl = document.getElementById('toast');
     let toastTimer = null;
+
+    function getAllEmojis() {
+      const seen = new Set();
+      const merged = [];
+      for (const e of state.cloudEmojis) {
+        merged.push(e);
+        seen.add(e.name + '_' + e.width + 'x' + e.height);
+      }
+      for (const e of state.localEmojis) {
+        const key = e.name + '_' + e.width + 'x' + e.height;
+        if (!seen.has(key)) merged.push(e);
+      }
+      return merged;
+    }
 
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function parseFirebaseConfig(raw) {
+      const text = raw.trim();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        const obj = {};
+        const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+        for (const k of keys) {
+          const m = text.match(new RegExp(`${k}\\s*:\\s*["']([^"']+)["']`));
+          if (m) obj[k] = m[1];
+        }
+        return obj.apiKey && obj.projectId ? obj : null;
+      }
+    }
+
+    function loadSavedConfig() {
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function updateFbStatusUI() {
+      fbStatusBtn.classList.remove('connected', 'error');
+      if (state.fbConnected) {
+        fbStatusBtn.classList.add('connected');
+        fbStatusText.textContent = 'Firebase (' + state.cloudEmojis.length + ')';
+      } else if (state.fbError) {
+        fbStatusBtn.classList.add('error');
+        fbStatusText.textContent = 'Lỗi Firebase';
+      } else {
+        fbStatusText.textContent = 'Chưa nối Firebase';
+      }
+    }
+
+    function renderAuthArea() {
+      authArea.innerHTML = '';
+      if (state.user) {
+        const label = state.user.displayName || state.user.email || state.user.phoneNumber || 'Thành viên';
+        const initial = label.charAt(0).toUpperCase();
+        const wrap = document.createElement('div');
+        wrap.className = 'user-chip';
+        wrap.innerHTML = `
+          <div class="user-avatar">${state.user.photoURL ? `<img src="${state.user.photoURL}" alt="" />` : initial}</div>
+          <span>${label}</span>
+        `;
+        const logoutBtn = document.createElement('button');
+        logoutBtn.type = 'button';
+        logoutBtn.className = 'btn btn-secondary';
+        logoutBtn.style.padding = '4px 8px';
+        logoutBtn.style.fontSize = '11.5px';
+        logoutBtn.textContent = 'Đăng xuất';
+        logoutBtn.addEventListener('click', () => {
+          if (state.auth) state.auth.signOut();
+          showToast('Đã đăng xuất');
+        });
+        wrap.appendChild(logoutBtn);
+        authArea.appendChild(wrap);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary';
+        btn.textContent = 'Đăng nhập / Đăng ký';
+        btn.addEventListener('click', openAuthModal);
+        authArea.appendChild(btn);
+      }
+    }
+
+    function connectFirebase(config) {
+      if (!window.firebase) {
+        state.fbError = true;
+        updateFbStatusUI();
+        showToast('Không tải được Firebase SDK');
+        return;
+      }
+
+      try {
+        if (state.unsubscribe) { state.unsubscribe(); state.unsubscribe = null; }
+        const appName = 'emoji-studio-app';
+        const existing = firebase.apps.find(a => a.name === appName);
+        const app = existing ? existing : firebase.initializeApp(config, appName);
+        state.db = app.firestore();
+        state.auth = app.auth();
+        state.fbConnected = true;
+        state.fbError = false;
+        updateFbStatusUI();
+
+        state.auth.onAuthStateChanged((user) => {
+          state.user = user;
+          renderAuthArea();
+          render();
+        });
+
+        state.unsubscribe = state.db.collection('emojis')
+          .orderBy('createdAt', 'desc')
+          .onSnapshot((snapshot) => {
+            state.cloudEmojis = snapshot.docs.map(doc => {
+              const d = doc.data();
+              return {
+                id: 'fb_' + doc.id,
+                name: d.name || 'emoji.png',
+                width: d.width || 128,
+                height: d.height || 128,
+                dataUrl: d.dataUrl,
+                author: d.authorName || 'Thành viên',
+                source: 'cloud'
+              };
+            }).filter(item => item.dataUrl);
+            updateFbStatusUI();
+            render();
+          }, (err) => {
+            console.error(err);
+            state.fbConnected = false;
+            state.fbError = true;
+            updateFbStatusUI();
+            showToast('Lỗi đọc Firestore — kiểm tra Rules');
+          });
+      } catch (err) {
+        console.error(err);
+        state.fbConnected = false;
+        state.fbError = true;
+        updateFbStatusUI();
+        showToast('Cấu hình Firebase không hợp lệ');
+      }
     }
 
     function dataUrlToBytes(dataUrl) {
@@ -475,14 +916,11 @@
       render();
     }
 
-    // Pure-JS ZIP builder (Store mode, CRC32) - zero external dependency
     const CRC_TABLE = (() => {
       const t = new Uint32Array(256);
       for (let n = 0; n < 256; n++) {
         let c = n;
-        for (let k = 0; k < 8; k++) {
-          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-        }
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
         t[n] = c >>> 0;
       }
       return t;
@@ -490,19 +928,16 @@
 
     function crc32(bytes) {
       let c = 0xffffffff;
-      for (let i = 0; i < bytes.length; i++) {
-        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-      }
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
       return (c ^ 0xffffffff) >>> 0;
     }
 
     function buildZipBlob(files) {
       const encoder = new TextEncoder();
-      const localParts = [];
-      const centralParts = [];
+      const localParts = [], centralParts = [];
       let offset = 0;
-
       const usedNames = new Set();
+
       for (const file of files) {
         let name = file.name;
         if (usedNames.has(name)) {
@@ -524,16 +959,11 @@
         lv.setUint32(0, 0x04034b50, true);
         lv.setUint16(4, 20, true);
         lv.setUint16(6, 0x0800, true);
-        lv.setUint16(8, 0, true);
-        lv.setUint16(10, 0, true);
-        lv.setUint16(12, 0, true);
         lv.setUint32(14, crc, true);
         lv.setUint32(18, data.length, true);
         lv.setUint32(22, data.length, true);
         lv.setUint16(26, nameBytes.length, true);
-        lv.setUint16(28, 0, true);
         lh.set(nameBytes, 30);
-
         localParts.push(lh, data);
 
         const ch = new Uint8Array(46 + nameBytes.length);
@@ -542,52 +972,33 @@
         cv.setUint16(4, 20, true);
         cv.setUint16(6, 20, true);
         cv.setUint16(8, 0x0800, true);
-        cv.setUint16(10, 0, true);
-        cv.setUint16(12, 0, true);
-        cv.setUint16(14, 0, true);
         cv.setUint32(16, crc, true);
         cv.setUint32(20, data.length, true);
         cv.setUint32(24, data.length, true);
         cv.setUint16(28, nameBytes.length, true);
-        cv.setUint16(30, 0, true);
-        cv.setUint16(32, 0, true);
-        cv.setUint16(34, 0, true);
-        cv.setUint16(36, 0, true);
-        cv.setUint32(38, 0, true);
         cv.setUint32(42, offset, true);
         ch.set(nameBytes, 46);
-
         centralParts.push(ch);
         offset += lh.length + data.length;
       }
 
       let centralSize = 0;
       for (const c of centralParts) centralSize += c.length;
-
       const eocd = new Uint8Array(22);
       const ev = new DataView(eocd.buffer);
       ev.setUint32(0, 0x06054b50, true);
-      ev.setUint16(4, 0, true);
-      ev.setUint16(6, 0, true);
       ev.setUint16(8, files.length, true);
       ev.setUint16(10, files.length, true);
       ev.setUint32(12, centralSize, true);
       ev.setUint32(16, offset, true);
-      ev.setUint16(20, 0, true);
 
       return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
     }
 
     function downloadZip() {
-      const selected = state.emojis.filter(e => state.zipIds.has(e.id));
+      const selected = getAllEmojis().filter(e => state.zipIds.has(e.id));
       if (selected.length === 0) return;
-
-      const files = selected.map(e => ({
-        name: e.name,
-        bytes: dataUrlToBytes(e.dataUrl)
-      }));
-
-      const blob = buildZipBlob(files);
+      const blob = buildZipBlob(selected.map(e => ({ name: e.name, bytes: dataUrlToBytes(e.dataUrl) })));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -599,32 +1010,72 @@
       showToast('Đã tải file ZIP gồm ' + selected.length + ' emoji');
     }
 
+    function encodeEmojiToPng(img) {
+      let w = img.width, h = img.height;
+      const maxDim = 256;
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      return { width: w, height: h, dataUrl: canvas.toDataURL('image/png') };
+    }
+
     function handleFiles(fileList) {
       const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
       if (files.length === 0) return;
 
       files.forEach((file, idx) => {
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           const img = new Image();
-          img.onload = () => {
+          img.onload = async () => {
             const cleanName = file.name.replace(/\.[^.]+$/, '') + '.png';
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            const pngUrl = canvas.toDataURL('image/png');
+            const encoded = encodeEmojiToPng(img);
 
-            state.emojis.push({
-              id: 'custom_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
-              name: cleanName,
-              width: img.width,
-              height: img.height,
-              dataUrl: pngUrl
-            });
-            render();
-            showToast('Đã thêm ' + cleanName + ' vào danh sách');
+            if (state.fbConnected && state.db) {
+              if (!state.user) {
+                showToast('Hãy đăng nhập để upload lên Firebase');
+                openAuthModal();
+                return;
+              }
+              if (encoded.dataUrl.length > 880000) {
+                showToast(cleanName + ' quá nặng để lưu Firestore');
+                return;
+              }
+              try {
+                const authorName = state.user.displayName || state.user.email || state.user.phoneNumber || 'Thành viên';
+                await state.db.collection('emojis').add({
+                  name: cleanName,
+                  width: encoded.width,
+                  height: encoded.height,
+                  dataUrl: encoded.dataUrl,
+                  authorUid: state.user.uid,
+                  authorName: authorName,
+                  createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('Đã đăng ' + cleanName + ' lên Firebase');
+              } catch (err) {
+                console.error(err);
+                showToast('Lỗi upload lên Firebase — kiểm tra Rules');
+              }
+            } else {
+              state.localEmojis.push({
+                id: 'custom_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+                name: cleanName,
+                width: encoded.width,
+                height: encoded.height,
+                dataUrl: encoded.dataUrl,
+                source: 'local',
+                author: 'Cục bộ'
+              });
+              render();
+              showToast('Đã thêm ' + cleanName + ' (cục bộ)');
+            }
           };
           img.src = reader.result;
         };
@@ -633,23 +1084,25 @@
     }
 
     function render() {
-      const count = state.zipIds.size;
+      const allEmojis = getAllEmojis();
+      const count = allEmojis.filter(e => state.zipIds.has(e.id)).length;
       zipCountEl.textContent = count;
       downloadZipBtn.textContent = 'Tải ZIP (' + count + ')';
       downloadZipBtn.disabled = count === 0;
 
-      const allSelected = state.emojis.length > 0 && state.emojis.every(e => state.zipIds.has(e.id));
+      const allSelected = allEmojis.length > 0 && allEmojis.every(e => state.zipIds.has(e.id));
       toggleAllBtn.textContent = allSelected ? 'Bỏ chọn hết' : 'Chọn tất cả';
 
       gridEl.innerHTML = '';
 
-      for (const emoji of state.emojis) {
+      for (const emoji of allEmojis) {
         const inZip = state.zipIds.has(emoji.id);
         const card = document.createElement('article');
         card.className = 'card' + (inZip ? ' in-zip' : '');
 
         card.innerHTML = `
           <div class="preview-box ${state.previewBg}">
+            ${emoji.source === 'cloud' ? '<span class="cloud-tag">Cloud</span>' : ''}
             <span class="status-tag">Trong ZIP</span>
             <img src="${emoji.dataUrl}" alt="${emoji.name}" />
           </div>
@@ -657,6 +1110,7 @@
             <span class="card-name" title="${emoji.name}">${emoji.name}</span>
             <span class="card-dim">${emoji.width}×${emoji.height}</span>
           </div>
+          <div class="card-author">Bởi: ${emoji.author || 'Thành viên'}</div>
           <div class="card-actions">
             <button type="button" class="btn btn-success js-download">Tải PNG</button>
             <button type="button" class="btn ${inZip ? 'btn-danger' : 'btn-primary'} js-zip-toggle">
@@ -670,19 +1124,15 @@
         gridEl.appendChild(card);
       }
 
-      // Upload card for adding more emojis later
       const uploadCard = document.createElement('div');
       uploadCard.className = 'upload-card';
       uploadCard.innerHTML = `
         <div class="upload-icon">+</div>
-        <div class="upload-title">Thêm emoji mới</div>
-        <div class="upload-hint">Kéo thả hoặc bấm để chọn nhiều ảnh PNG/GIF/WebP</div>
+        <div class="upload-title">${state.fbConnected ? 'Upload lên Firebase' : 'Thêm emoji mới'}</div>
+        <div class="upload-hint">${state.fbConnected ? (state.user ? 'Mọi người đều thấy ngay' : 'Đăng nhập để chia sẻ cho mọi người') : 'Kéo thả hoặc bấm để chọn nhiều ảnh PNG/GIF/WebP'}</div>
       `;
       uploadCard.addEventListener('click', () => fileInput.click());
-      uploadCard.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadCard.classList.add('dragover');
-      });
+      uploadCard.addEventListener('dragover', (e) => { e.preventDefault(); uploadCard.classList.add('dragover'); });
       uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('dragover'));
       uploadCard.addEventListener('drop', (e) => {
         e.preventDefault();
@@ -691,6 +1141,113 @@
       });
       gridEl.appendChild(uploadCard);
     }
+
+    // Modal helpers
+    function openFbModal() {
+      const saved = loadSavedConfig();
+      if (saved && !fbConfigInput.value.trim()) fbConfigInput.value = JSON.stringify(saved, null, 2);
+      fbModal.classList.add('open');
+      fbModal.setAttribute('aria-hidden', 'false');
+    }
+    function closeFbModal() {
+      fbModal.classList.remove('open');
+      fbModal.setAttribute('aria-hidden', 'true');
+    }
+    function openAuthModal() {
+      if (!state.fbConnected || !state.auth) {
+        showToast('Hãy nối Firebase trước khi đăng nhập');
+        openFbModal();
+        return;
+      }
+      authModal.classList.add('open');
+      authModal.setAttribute('aria-hidden', 'false');
+    }
+    function closeAuthModal() {
+      authModal.classList.remove('open');
+      authModal.setAttribute('aria-hidden', 'true');
+    }
+
+    // Auth Actions
+    async function signInWithProvider(provider) {
+      if (!state.auth) return;
+      try {
+        await state.auth.signInWithPopup(provider);
+        closeAuthModal();
+        showToast('Đăng nhập thành công!');
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi đăng nhập: ' + (err.message || err.code));
+      }
+    }
+
+    document.getElementById('loginGoogleBtn').addEventListener('click', () => {
+      signInWithProvider(new firebase.auth.GoogleAuthProvider());
+    });
+
+    document.getElementById('emailLoginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPass').value;
+      if (!email || !pass) { showToast('Nhập đủ Email và mật khẩu'); return; }
+      try {
+        await state.auth.signInWithEmailAndPassword(email, pass);
+        closeAuthModal();
+        showToast('Đăng nhập Email thành công!');
+      } catch (err) {
+        showToast('Lỗi: ' + (err.message || err.code));
+      }
+    });
+
+    document.getElementById('emailRegisterBtn').addEventListener('click', async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPass').value;
+      if (!email || pass.length < 6) { showToast('Mật khẩu cần tối thiểu 6 ký tự'); return; }
+      try {
+        await state.auth.createUserWithEmailAndPassword(email, pass);
+        closeAuthModal();
+        showToast('Đăng ký tài khoản thành công!');
+      } catch (err) {
+        showToast('Lỗi đăng ký: ' + (err.message || err.code));
+      }
+    });
+
+    document.getElementById('sendOtpBtn').addEventListener('click', async () => {
+      const phone = document.getElementById('authPhone').value.trim();
+      if (!phone.startsWith('+')) { showToast('Nhập SĐT kèm mã quốc gia, VD: +84901234567'); return; }
+      try {
+        if (!state.recaptchaVerifier) {
+          state.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'normal' }, state.auth.app);
+        }
+        state.phoneConfirmation = await state.auth.signInWithPhoneNumber(phone, state.recaptchaVerifier);
+        document.getElementById('otpStep').style.display = 'block';
+        document.getElementById('verifyOtpBtn').style.display = 'inline-flex';
+        showToast('Đã gửi mã OTP qua SMS');
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi gửi OTP: ' + (err.message || err.code));
+      }
+    });
+
+    document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
+      const code = document.getElementById('authOtp').value.trim();
+      if (!state.phoneConfirmation || !code) return;
+      try {
+        await state.phoneConfirmation.confirm(code);
+        closeAuthModal();
+        showToast('Đăng nhập SĐT thành công!');
+      } catch (err) {
+        showToast('Mã OTP không đúng');
+      }
+    });
+
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.tab;
+        document.getElementById('emailPanel').classList.toggle('active', target === 'email');
+        document.getElementById('phonePanel').classList.toggle('active', target === 'phone');
+      });
+    });
 
     document.querySelectorAll('.bg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -702,24 +1259,67 @@
     });
 
     toggleAllBtn.addEventListener('click', () => {
-      const allSelected = state.emojis.every(e => state.zipIds.has(e.id));
-      if (allSelected) {
-        state.zipIds.clear();
-        showToast('Đã bỏ chọn tất cả');
-      } else {
-        state.emojis.forEach(e => state.zipIds.add(e.id));
-        showToast('Đã thêm tất cả vào ZIP');
-      }
+      const allEmojis = getAllEmojis();
+      const allSelected = allEmojis.every(e => state.zipIds.has(e.id));
+      if (allSelected) { state.zipIds.clear(); showToast('Đã bỏ chọn tất cả'); }
+      else { allEmojis.forEach(e => state.zipIds.add(e.id)); showToast('Đã thêm tất cả vào ZIP'); }
       render();
     });
 
     downloadZipBtn.addEventListener('click', downloadZip);
     uploadBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      handleFiles(e.target.files);
-      fileInput.value = '';
+    fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); fileInput.value = ''; });
+
+    fbStatusBtn.addEventListener('click', openFbModal);
+    document.getElementById('closeFbModalBtn').addEventListener('click', closeFbModal);
+    fbModal.addEventListener('click', (e) => { if (e.target === fbModal) closeFbModal(); });
+
+    document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
+    document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+    authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
+
+    document.getElementById('saveFbBtn').addEventListener('click', () => {
+      const cfg = parseFirebaseConfig(fbConfigInput.value);
+      if (!cfg) { showToast('Không đọc được firebaseConfig — kiểm tra lại'); return; }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+      connectFirebase(cfg);
+      closeFbModal();
+      showToast('Đang kết nối Firebase...');
     });
 
+    document.getElementById('disconnectFbBtn').addEventListener('click', () => {
+      if (state.unsubscribe) { state.unsubscribe(); state.unsubscribe = null; }
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      state.fbConnected = false;
+      state.fbError = false;
+      state.cloudEmojis = [];
+      state.user = null;
+      updateFbStatusUI();
+      renderAuthArea();
+      render();
+      closeFbModal();
+      showToast('Đã ngắt kết nối Firebase');
+    });
+
+    document.getElementById('copyRulesBtn').addEventListener('click', () => {
+      const txt = document.getElementById('rulesBox').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Đã copy Firestore Rules'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Đã copy Firestore Rules');
+      }
+    });
+
+    const initialConfig = loadSavedConfig();
+    if (initialConfig) connectFirebase(initialConfig);
+    else updateFbStatusUI();
+    renderAuthArea();
     render();
   </script>
 </body>
