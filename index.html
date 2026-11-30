@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emoji Pack Studio — Tách nền & Tải ZIP</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #222633;
+      --border: #2e3446;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #5865f2;
+      --primary-hover: #4752c4;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header & ZIP Bar */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #5865f2, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .zip-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zip-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zip-count {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #2a2f3f; }
+
+    .btn-success {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .btn-success:hover { background: rgba(34, 197, 94, 0.24); }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: #f87171;
+      border: 1px solid var(--danger-border);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bg-switcher {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .bg-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .bg-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Emoji Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .card.in-zip {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(88, 101, 242, 0.35);
+    }
+
+    .preview-box {
+      height: 132px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-box.bg-checker {
+      background-color: #262a36;
+      background-image:
+        linear-gradient(45deg, #323746 25%, transparent 25%),
+        linear-gradient(-45deg, #323746 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #323746 75%),
+        linear-gradient(-45deg, transparent 75%, #323746 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .preview-box.bg-dark { background: #1e1f22; }
+    .preview-box.bg-light { background: #f8fafc; }
+
+    .preview-box img {
+      max-width: 96px;
+      max-height: 96px;
+      object-fit: contain;
+      user-select: none;
+    }
+
+    .status-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.9);
+      color: #fff;
+      display: none;
+    }
+    .card.in-zip .status-tag { display: inline-block; }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-dim {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .card-actions .btn {
+      padding: 7px 8px;
+      font-size: 12px;
+    }
+
+    /* Dropzone for future emojis */
+    .upload-card {
+      background: rgba(24, 27, 36, 0.55);
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      min-height: 224px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .upload-card:hover, .upload-card.dragover {
+      border-color: var(--primary);
+      background: rgba(88, 101, 242, 0.08);
+    }
+
+    .upload-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .upload-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .upload-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 10px; }
+      .topbar { padding: 12px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">E</div>
+        <div>
+          <div class="brand-title">Emoji Pack Studio</div>
+          <div class="brand-sub">Nền trong suốt • Tải lẻ PNG hoặc gom ZIP</div>
+        </div>
+      </div>
+
+      <div class="zip-controls">
+        <div class="zip-pill">
+          <span>Trong ZIP:</span>
+          <span class="zip-count" id="zipCount">0</span>
+        </div>
+        <button class="btn btn-secondary" id="toggleAllBtn" type="button">Chọn tất cả</button>
+        <button class="btn btn-primary" id="downloadZipBtn" type="button" disabled>Tải ZIP (0)</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="bg-switcher" role="group" aria-label="Chế độ nền xem trước">
+        <button class="bg-btn active" type="button" data-bg="bg-checker">Nền caro</button>
+        <button class="bg-btn" type="button" data-bg="bg-dark">Nền tối</button>
+        <button class="bg-btn" type="button" data-bg="bg-light">Nền sáng</button>
+      </div>
+
+      <div class="toolbar-right">
+        <input type="file" id="fileInput" accept="image/png,image/webp,image/gif,image/jpeg" multiple hidden />
+        <button class="btn btn-secondary" id="uploadBtn" type="button">+ Tải lên thêm emoji</button>
+      </div>
+    </div>
+
+    <main class="grid" id="emojiGrid"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_EMOJIS = [
+      {
+        id: 'thonk_1',
+        name: 'thonk.png',
+        width: 128,
+        height: 128,
+        dataUrl: 'data:image/png;base64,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'
+      }
+    ];
+
+    const state = {
+      emojis: [...INITIAL_EMOJIS],
+      zipIds: new Set(),
+      previewBg: 'bg-checker'
+    };
+
+    const gridEl = document.getElementById('emojiGrid');
+    const zipCountEl = document.getElementById('zipCount');
+    const downloadZipBtn = document.getElementById('downloadZipBtn');
+    const toggleAllBtn = document.getElementById('toggleAllBtn');
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function downloadSingle(emoji) {
+      const a = document.createElement('a');
+      a.href = emoji.dataUrl;
+      a.download = emoji.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Đã tải xuống ' + emoji.name);
+    }
+
+    function toggleZipItem(id) {
+      if (state.zipIds.has(id)) {
+        state.zipIds.delete(id);
+        showToast('Đã xóa khỏi danh sách ZIP');
+      } else {
+        state.zipIds.add(id);
+        showToast('Đã thêm vào danh sách ZIP');
+      }
+      render();
+    }
+
+    // Pure-JS ZIP builder (Store mode, CRC32) - zero external dependency
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      }
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      const usedNames = new Set();
+      for (const file of files) {
+        let name = file.name;
+        if (usedNames.has(name)) {
+          const dot = name.lastIndexOf('.');
+          const base = dot > 0 ? name.slice(0, dot) : name;
+          const ext = dot > 0 ? name.slice(dot) : '';
+          let idx = 2;
+          while (usedNames.has(base + '_' + idx + ext)) idx++;
+          name = base + '_' + idx + ext;
+        }
+        usedNames.add(name);
+
+        const nameBytes = encoder.encode(name);
+        const data = file.bytes;
+        const crc = crc32(data);
+
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+
+        localParts.push(lh, data);
+
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+
+        centralParts.push(ch);
+        offset += lh.length + data.length;
+      }
+
+      let centralSize = 0;
+      for (const c of centralParts) centralSize += c.length;
+
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    function downloadZip() {
+      const selected = state.emojis.filter(e => state.zipIds.has(e.id));
+      if (selected.length === 0) return;
+
+      const files = selected.map(e => ({
+        name: e.name,
+        bytes: dataUrlToBytes(e.dataUrl)
+      }));
+
+      const blob = buildZipBlob(files);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'emoji-pack-' + selected.length + '.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Đã tải file ZIP gồm ' + selected.length + ' emoji');
+    }
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      files.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const cleanName = file.name.replace(/\.[^.]+$/, '') + '.png';
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const pngUrl = canvas.toDataURL('image/png');
+
+            state.emojis.push({
+              id: 'custom_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+              name: cleanName,
+              width: img.width,
+              height: img.height,
+              dataUrl: pngUrl
+            });
+            render();
+            showToast('Đã thêm ' + cleanName + ' vào danh sách');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function render() {
+      const count = state.zipIds.size;
+      zipCountEl.textContent = count;
+      downloadZipBtn.textContent = 'Tải ZIP (' + count + ')';
+      downloadZipBtn.disabled = count === 0;
+
+      const allSelected = state.emojis.length > 0 && state.emojis.every(e => state.zipIds.has(e.id));
+      toggleAllBtn.textContent = allSelected ? 'Bỏ chọn hết' : 'Chọn tất cả';
+
+      gridEl.innerHTML = '';
+
+      for (const emoji of state.emojis) {
+        const inZip = state.zipIds.has(emoji.id);
+        const card = document.createElement('article');
+        card.className = 'card' + (inZip ? ' in-zip' : '');
+
+        card.innerHTML = `
+          <div class="preview-box ${state.previewBg}">
+            <span class="status-tag">Trong ZIP</span>
+            <img src="${emoji.dataUrl}" alt="${emoji.name}" />
+          </div>
+          <div class="card-meta">
+            <span class="card-name" title="${emoji.name}">${emoji.name}</span>
+            <span class="card-dim">${emoji.width}×${emoji.height}</span>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-success js-download">Tải PNG</button>
+            <button type="button" class="btn ${inZip ? 'btn-danger' : 'btn-primary'} js-zip-toggle">
+              ${inZip ? '× Xóa' : '+ Thêm'}
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.js-download').addEventListener('click', () => downloadSingle(emoji));
+        card.querySelector('.js-zip-toggle').addEventListener('click', () => toggleZipItem(emoji.id));
+        gridEl.appendChild(card);
+      }
+
+      // Upload card for adding more emojis later
+      const uploadCard = document.createElement('div');
+      uploadCard.className = 'upload-card';
+      uploadCard.innerHTML = `
+        <div class="upload-icon">+</div>
+        <div class="upload-title">Thêm emoji mới</div>
+        <div class="upload-hint">Kéo thả hoặc bấm để chọn nhiều ảnh PNG/GIF/WebP</div>
+      `;
+      uploadCard.addEventListener('click', () => fileInput.click());
+      uploadCard.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadCard.classList.add('dragover');
+      });
+      uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('dragover'));
+      uploadCard.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadCard.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+      });
+      gridEl.appendChild(uploadCard);
+    }
+
+    document.querySelectorAll('.bg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.previewBg = btn.dataset.bg;
+        render();
+      });
+    });
+
+    toggleAllBtn.addEventListener('click', () => {
+      const allSelected = state.emojis.every(e => state.zipIds.has(e.id));
+      if (allSelected) {
+        state.zipIds.clear();
+        showToast('Đã bỏ chọn tất cả');
+      } else {
+        state.emojis.forEach(e => state.zipIds.add(e.id));
+        showToast('Đã thêm tất cả vào ZIP');
+      }
+      render();
+    });
+
+    downloadZipBtn.addEventListener('click', downloadZip);
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    render();
+  </script>
+</body>
+</html>
